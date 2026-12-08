@@ -1,0 +1,56 @@
+# Lesson: S.A.M. Speech and Human-like Vocalization
+
+The `speak_text` tool uses the classic S.A.M. (Software Automatic Mouth) backend. To make it sound more human and less like a robotic data-dump, follow these rules:
+
+## 1. The "Puke" Sound
+To simulate barfing:
+- Pitch: 150
+- Speed: 200
+- Text: "BLAEGH!"
+
+## 2. Human-like Phrasing and Breaks
+- Always put a space after a period ('. ') to create natural pauses.
+- For initialisms, spell them out phonetically with periods and spaces.
+  - Example: "CPU" -> "see. pee. you."
+  - Example: "USB" -> "you. ess. bee."
+  - Example: "UTC" -> "U. T. C."
+- For acronyms that are spoken as words, keep them as words.
+  - Example: "MAC" -> "MAC"
+  - Example: "NASA" -> "NASA"
+- For numbers greater than 9, write them as words.
+  - Example: "40" -> "Forty"
+  - Example: "238" -> "two hundred thirty eight"
+
+## 3. Phonetic Nuances and Stress
+- "ah" vs "ay":
+  - Use "ah" or "uh" for indefinite articles (e.g., "uh robot", "ah word").
+  - Use "ay" for labels or names (e.g., "Cortex ay. seventy six").
+- Stretching sounds:
+  - Do NOT repeat letters (e.g., avoid "uuuuu"). This causes a stuttering effect.
+  - Instead, use a low `set_speed` (e.g., 50) to naturally stretch the vowels.
+  - Use phonetic spelling for better texture (e.g., "fuhck" instead of "fuck").
+- Syllable Breaks and Accents:
+  - Use hyphens to prevent words from being "mashed together" and to control the stress/accent.
+  - Example: "syllable" -> "sil-lib-bull" (prevents "sil-la-bil" and adds clarity).
+  - Example: "Whopper" -> "whop-per" (prevents "who-per").
+  - Example: "seventy" -> "seven-tee"
+  - Example: "available" -> "avail-a-bull"
+- Specific Word Fixes:
+  - "colon" -> "co-lin" (prevents it from sounding like the organ).
+  - "fuck" -> "fuhck" (standard spelling is often too fast/clipped).
+  - NOTE: "fucking" is said perfectly by S.A.M. and does not need phonetic adjustment.
+
+## 4. Human Translations for Technical Terms
+Translate technical shorthand into spoken words:
+- RX -> "receive"
+- @1x -> "by one lane"
+- Gi/GiB -> "Gig ah bites"
+- MHz -> "Mega hertz"
+- Mbps -> "Mega bits per second"
+
+## Examples
+- "The see. pee. you. is a Cortex ay. seven-tee six."
+- "I am uh robot."
+- "The RAM is sitting at about four Gig ah bites avail-a-bull."
+- "The MAC address is two see co-lin see ef..."
+- "The sil-lib-bull is correctly stressed."
