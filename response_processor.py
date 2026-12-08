@@ -215,6 +215,13 @@ Manages history by starting a new clone LLM with a session summary.
             'list_directory_contents',
             'get_directory_structure',
             'run_command',
+            'set_byte_z80_RAM',
+            'get_byte_z80_RAM',
+            'disassemble_z80_RAM',
+            'load_binary_to_z80_RAM',
+            'load_txt_hex_to_z80_RAM',
+            'get_byte_z80_image_text_hex',
+            'disassemble_z80_image_text_hex',
         }
         dlen=len(data)
         finding_start=True
