@@ -154,7 +154,7 @@ Args:
     persona: The system persona / role description for the sub-agent. Used to build the sub-agent system prompt. E.g. 'You are an expert Python code reviewer.'
     instructions: The task instructions for the sub-agent. Human language task description.
     analytical_model: if True uses super strict constraints ideal for analysis and basic instruction following tasks where limited creativity is important, if False less restrictive, uses code writing settings and is more creative.
-    tools_scratchpad: If True, grant scratchpad management tools: list_session_tree, get_scratchpad_data, write_scratchpad_data, rename_scratchpad, remove_scratchpad, create_scratchpad, get_session_meta to share the scratch pads.
+    tools_scratchpad: If True, grant scratchpad management tools: list_session_tree, get_scratchpad_data, write_scratchpad_data, rename_scratchpad, remove_scratchpad, create_scratchpad, get_session_meta, grep_scratchpads to share the scratch pads.
     tools_file: If True, grant file read tools: is_dir, get_cwd, set_cwd, get_file_mime, lines_in_file, read_file, list_directory_contents.
     tools_file_write: If True, grant file write tool: write_file.
     tools_shell: If True, grant shell command tool, needed for grep and other shell tools: run_command
@@ -173,7 +173,7 @@ Returns:
         model = code_model
     print(f"\nSPAWNING:\nPersona: `{persona}`\ninstructions:\n`{instructions}`")
     general_toolkit = [spawn_agent, token_use, thought_break]
-    scratchpad_tools = [add_to_scratchpad_data, edit_scratchpad_data, list_session_tree, get_scratchpad_data, write_scratchpad_data, rename_scratchpad, remove_scratchpad, create_scratchpad, get_session_meta]
+    scratchpad_tools = [add_to_scratchpad_data, edit_scratchpad_data, list_session_tree, get_scratchpad_data, write_scratchpad_data, rename_scratchpad, remove_scratchpad, create_scratchpad, get_session_meta, grep_scratchpads]
     file_tools = [is_dir, get_cwd, set_cwd, get_file_mime, lines_in_file, read_file, list_directory_contents]
     file_write_tool = [write_file]
     shell_tool = [run_command]
