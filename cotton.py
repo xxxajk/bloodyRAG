@@ -490,7 +490,9 @@ Prefer the add_to_scratchpad_data tool or edit_scratchpad_data tool depending on
                         user_input = multiline_input()
                 if not user_input:
                     continue
-            if user_input.startswith("/"):
+            #if user_input.startswith("/"):
+            # While not as "pythonic" and regex-like, this works.
+            if user_input[0] == "/" and user_input[1:3].isalpha() and user_input[1:3].islower():
                 # Handle commands
                 if user_input.startswith("/help"):
                     console.print(
