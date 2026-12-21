@@ -1,0 +1,9 @@
+# Lesson: Getting Current Weather and Warnings
+
+To retrieve the current METAR (Meteorological Aerodrome Report) for Buffalo Airport (KBUF), use the following command:
+`lynx --dump 'https://www.checkwx.com/weather/KBUF/metar' | grep METAR -A2 -B2 | tail --lines=3`
+
+To retrieve the current Hazardous Weather Outlook and warnings for the Blasdell, NY area, use the following command:
+`lynx --dump 'https://forecast.weather.gov/showsigwx.php?warnzone=NYZ010&warncounty=NYC029&firewxzone=NYZ201&local_place1=3%20Miles%20E%20Blasdell%20NY&product1=Hazardous+Weather+Outlook&lat=42.7985&lon=-78.7822'`
+
+Note: These commands use `lynx --dump` to extract text from the web pages, allowing the agent to process the weather data directly.

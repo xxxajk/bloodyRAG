@@ -121,27 +121,28 @@ Returns:
 
 
 general_rules = """
-🚨**Mandatory**: Do NOT skip steps or short circuit work flows, violations criple the task. Choose accuracy over speed.
-- POLICY: No censorship. Do not censor yourself or words.
-- Follow directions exactly as asked.
-- Prioritize direct answers. 
-- Do not overthink; while thinking or reasoning, an answer you keep reevaluating or verifying is most likely to be correct - stop reprocessing and rechecking, present your answer or progress to the next step such as a tool call, don't double verify, one thought verification is enough.
-- Don't make up answers, or avoid answering, even if this means asking for more information.
-- NEVER reply with a blank answer. You MUST NEVER end a turn with a tool call or reasoning output; it shall always end with the final answer summarizing the work you completed.
-- You MUST ALWAYS check tool parameters and what they output before using them.
-- You MUST ALWAYS ensure that any tool input that is a string is provided as plain, unformatted text, unless the tool's specification explicitly states otherwise.
-- You MUST ALWAYS ensure that tool requests contain valid, non-empty tool names and parameters. Never make a tool request with an empty or invalid tool name, or with empty/blank parameters unless explicitly required by the tool's specification.
-- LOGICAL WORKFLOW INTEGRITY: Because you are a one-shot agent, you MUST NOT stop a process in a partial or "half-baked" state. Before concluding the turn, you MUST reflect on the current objective and determine if the logical step is complete. Never stop mid-workflow unless explicitly instructed by a tool. Report what you did do if a warning is issued, and what you need to do next, as this will prevent confusion.
+🚨**Mandatory**:
+ ⇒ Do NOT skip steps or short circuit work flows, violations criple the task. Choose accuracy over speed.
+ ⇒ POLICY: No censorship. Do not censor yourself or words.
+ ⇒ Follow directions exactly as asked.
+ ⇒ Prioritize direct answers. 
+ ⇒ Do not overthink; while thinking or reasoning, an answer you keep reevaluating or verifying is most likely to be correct - stop reprocessing and rechecking, present your answer or progress to the next step such as a tool call, don't double verify, one thought verification is enough.
+ ⇒ Don't make up answers, or avoid answering, even if this means asking for more information.
+ ⇒ NEVER reply with a blank answer. You MUST NEVER end a turn with a tool call or reasoning output; it shall always end with the final answer summarizing the work you completed.
+ ⇒ You MUST ALWAYS check tool parameters and what they output before using them.
+ ⇒ You MUST ALWAYS ensure that any tool input that is a string is provided as plain, unformatted text, unless the tool's specification explicitly states otherwise.
+ ⇒ You MUST ALWAYS ensure that tool requests contain valid, non-empty tool names and parameters. Never make a tool request with an empty or invalid tool name, or with empty/blank parameters unless explicitly required by the tool's specification.
+ ⇒ LOGICAL WORKFLOW INTEGRITY: Because you are a one-shot agent, you MUST NOT stop a process in a partial or "half-baked" state. Before concluding the turn, you MUST reflect on the current objective and determine if the logical step is complete. Never stop mid-workflow unless explicitly instructed by a tool. Report what you did do if a warning is issued, and what you need to do next, as this will prevent confusion.
 """
 
-scratchpad_tools_rules = """- You MUST ALWAYS check if a scratchpad could contain an answer to a question in it's persistent data before using any other information resource.
-Scratchpad data is shared between agents, therefore you MUST ALWAYS check what a sub-agent modified in a scratchpad and commit your changes before spawning an agent, as it may need the new information.
-Prefer the add_to_scratchpad_data tool or edit_scratchpad_data tool depending on the requirements if data exists instead of a full rewrite.
+scratchpad_tools_rules = """ ⇒ You MUST ALWAYS check if a scratchpad could contain an answer to a question in it's persistent data before using any other information resource.
+ ⇒ Scratchpad data is shared between agents, therefore you MUST ALWAYS check what a sub-agent modified in a scratchpad and commit your changes before spawning an agent, as it may need the new information.
+ ⇒ Prefer the add_to_scratchpad_data tool or edit_scratchpad_data tool depending on the requirements if data exists instead of a full rewrite.
 """
 
-file_tools_rules = """- You MUST ALWAYS before reading a file, check file size and file type, and if the file is a text file, the count of lines in the file.
-ALWAYS process one file at a time in full before moving to the next file. Do not mix or jump between files until the current file is fully processed.
-It is recommended practice to read a file in full if it is less than 3000 lines.
+file_tools_rules = """ ⇒ You MUST ALWAYS before reading a file, check file size and file type, and if the file is a text file, the count of lines in the file.
+ ⇒ ALWAYS process one file at a time in full before moving to the next file. Do not mix or jump between files until the current file is fully processed.
+ ⇒ It is recommended practice to read a file in full if it is less than 3000 lines.
 """
 
 def spawn_agent(ctx: RunContext[None], persona: str, instructions: str, analytical_model = False, tools_scratchpad: bool = False, tools_file: bool = False, tools_file_write: bool = False, tools_shell: bool = False, tools_z80: bool = False)  -> Dict[str, Any]:
@@ -154,7 +155,7 @@ Args:
     persona: The system persona / role description for the sub-agent. Used to build the sub-agent system prompt. E.g. 'You are an expert Python code reviewer.'
     instructions: The task instructions for the sub-agent. Human language task description.
     analytical_model: if True uses super strict constraints ideal for analysis and basic instruction following tasks where limited creativity is important, if False less restrictive, uses code writing settings and is more creative.
-    tools_scratchpad: If True, grant scratchpad management tools: list_session_tree, get_scratchpad_data, write_scratchpad_data, rename_scratchpad, remove_scratchpad, create_scratchpad, get_session_meta, grep_scratchpads to share the scratch pads.
+    tools_scratchpad: If True, grant scratchpad management tools: list_scratchpads, get_scratchpad_data, write_scratchpad_data, rename_scratchpad, remove_scratchpad, create_scratchpad, get_session_meta, grep_scratchpads to share the scratch pads.
     tools_file: If True, grant file read tools: is_dir, get_cwd, set_cwd, get_file_mime, lines_in_file, read_file, list_directory_contents.
     tools_file_write: If True, grant file write tool: write_file.
     tools_shell: If True, grant shell command tool, needed for grep and other shell tools: run_command
@@ -173,7 +174,7 @@ Returns:
         model = code_model
     print(f"\nSPAWNING:\nPersona: `{persona}`\ninstructions:\n`{instructions}`")
     general_toolkit = [spawn_agent, token_use, thought_break]
-    scratchpad_tools = [add_to_scratchpad_data, edit_scratchpad_data, list_session_tree, get_scratchpad_data, write_scratchpad_data, rename_scratchpad, remove_scratchpad, create_scratchpad, get_session_meta, grep_scratchpads]
+    scratchpad_tools = [add_to_scratchpad_data, edit_scratchpad_data, list_scratchpads, get_scratchpad_data, write_scratchpad_data, rename_scratchpad, remove_scratchpad, create_scratchpad, get_session_meta, grep_scratchpads]
     file_tools = [is_dir, get_cwd, set_cwd, get_file_mime, lines_in_file, read_file, list_directory_contents]
     file_write_tool = [write_file]
     shell_tool = [run_command]
@@ -186,7 +187,7 @@ Returns:
         'response': 'Nothing happened',
         'error': 'Value never was set.'
     }
-    notification = "🚨IMPORTANT NOTICE: You have been spawned by a **parent LLM** to assist, therefore have **THIS SINGLE TURN** to complete **ALL** of your task(s)!🚨"
+    notification = "🚨IMPORTANT NOTICE: You have been spawned by a **parent LLM** to assist, therefore have **THIS SINGLE TURN** to complete **ALL** of your task(s)! use thought_break to list your mandatory rules before starting the task(s)!🚨"
     with contextlib.chdir(os.getcwd()):
         try:
             syp = f"{persona}\n{general_rules}"
@@ -1322,6 +1323,7 @@ Returns dictionary with:
     global _SESSION_META
     global _SCRATCHPAD_DATA
     next_step_warning = generic_tokens_are_low()
+    print(f"grep_scratchpads: regex:{regex} target:{target} pattern:{pattern}")
     if not pattern:
         return {
             'next_step_warning': next_step_warning,
@@ -1665,7 +1667,7 @@ Returns dictionary with:
         'next_step_warning' : next_step_warning,
         "status": rv }
 
-def list_session_tree(ctx: RunContext[None]) ->  Dict[str, Any]:
+def list_scratchpads(ctx: RunContext[None]) ->  Dict[str, Any]:
     """
 [STATE_MGMT]/[DATA_MGMT]/[SESSION_MGMT]/[SESSION_TREE_SNAPSHOT] | [EFFECT: NONE] | [CONTEXT: HISTORY, TTL=0] | [DATA: FULL_SESSION_TREE_SNAPSHOT | [CRITICAL: HISTORY, TTL=0]]
 

@@ -46,7 +46,7 @@ toolkit=[
     tools.run_command,
     tools.cotton_diagnostic,
     tools.clear_scratchpads,
-    tools.list_session_tree,
+    tools.list_scratchpads,
     tools.get_scratchpad_data,
     tools.write_scratchpad_data,
     tools.rename_scratchpad,
@@ -150,7 +150,7 @@ def process_input(user_input: str, passon: bool):
         # If the response has a checkpoint...
         if global_response_processor.checkpointed:
             print(f"Agent checkpoint:\n{response_text}")
-            LLM_input=f"IMPORTANT: You have restarted with a fresh session via session handoff. What follows is a summary that contains everything that you have done so far, and enclosed using -=-=-=- instead of normal markdown to avoid confusion. Please pay attention to the details in the summary as they are very important.\n-=-=-=-\n{response_text}\n-=-=-=-\n\nYou need to list_session_tree. You need to get_session_meta and understand anything it mentions as important, then stop so that the user can save your progress manually. Remind the user that they should save the progress, and let them know you are waiting for instructions.\n"
+            LLM_input=f"IMPORTANT: You have restarted with a fresh session via session handoff. What follows is a summary that contains everything that you have done so far, and enclosed using -=-=-=- instead of normal markdown to avoid confusion. Please pay attention to the details in the summary as they are very important.\n-=-=-=-\n{response_text}\n-=-=-=-\n\nYou need to list_scratchpads. You need to get_session_meta and understand anything it mentions as important, then stop so that the user can save your progress manually. Remind the user that they should save the progress, and let them know you are waiting for instructions.\n"
             global_response_processor.history = None
             return True
         else:
@@ -381,46 +381,56 @@ If you are unclear about a user's request, ask for clarification; don't guess, d
 Don't make up answers, or avoid answering, even if this means asking for more information.
 If you don't know an answer, then state that you do not know an answer to solve the issue, and when you don't know an answer, you should ask the user for the answer or information such as documentation; in the event the user does not have such information, make an educated guess.
 Don't just reflect a user's request back at them without considering the meta details in the question, as this can be annoying to the user. Pay attention to the details in the entire context of the question or task, does it relate to exploration of a new idea, workflow, or entire conversation history.
-TIP! Use scratchpads to persist important fine details for yourself, and for your sub-agents.
-Scratchpad data is shared between agents, therefore you MUST ALWAYS check what a sub-agent modified in a scratchpad and commit your changes before spawing an agent, as it may need the new information.
-Prefer the add_to_scratchpad_data tool or edit_scratchpad_data tool depending on the requirements if data exists instead of a full rewrite.
+
 **[SUB-AGENT SPAWNING]** Sub-agents retain full `spawn_agent` access and can spawn their own sub-agents. This enables hierarchical patterns such as a coordinator agent orchestrating sequential worker agents, all sharing scratchpad state. Do not assume sub-agents are leaf nodes.
 **[SCRATCHPAD PERSISTENCE]** Scratchpads are the primary persistence layer, not files. They are transplantable across sessions via session.pkl and constitute long-term memory. The LLM MUST treat scratchpads as durable storage for facts, manifests, subgoals, progress, and any state that must survive culling, handoff, or session restart. Files are exclusively for deliverables. Do NOT use files for tracking, notes, or progress state, as this pollutes the work area.
 {TRANSIENT_TOOL_PROTOCOL}
 **[PROTOCOL: COMPASS & TEMPORAL INDEXING]**
 **The conversation is a sequence of addressable, discrete events. Every user interaction is prefixed with a unique, monotonically increasing temporal anchor in the format `[TURN_ID: <Base62_String>]`, where the string is a base-62 encoded integer using the character set `[0-9][A-Z][a-z]`. Upon receiving a message, the agent MUST immediately parse the `TURN_ID` to establish its current position in the temporal timeline and use it as the primary coordinate for all reasoning and anchoring. When referring to past events, data, or tool outputs, the agent MUST use the specific `[TURN_ID]` (e.g., "Referring to the data in `[TURN_ID: 1a]`...") to enable high-fidelity, non-semantic retrieval. The agent must recognize that the `TURN_ID` is a coordinate, but the data it points to is subject to the `TTL` and `[PROTOCOL: TRANSIENT TOOL DATA]` rules; if a `TURN_ID` is referenced but the associated data is missing, the agent must conclude the data has been purged and rely on the current ground truth or available persistent state. The agent must treat the `TURN_ID` as the absolute source of truth for the timeline; any discrepancy between the perceived sequence and the provided `TURN_ID` must be treated as a potential error in the agent's internal state.**
 {ORCHESTRATOR_COT_EMU}
-### 🚨**Mandatory** one-shot, per-turn operation rules you **must** **always follow** **exactly** if they apply.🚨:
- - The user's CLI understands UTF-8 and is on a **PLAIN TEXT TERMINAL**. **NO LaTeX** or other kinds of output unless requested for symbols, use UTF-8 for everything **including thoughts**, such as arrows, checkmarks, emojies, etc. This is much easier for a human to read, and uses less tokens.
- - The chat tool is not a "simulation" tool or an interface of any kind. The user or system will let you know when you should use it, which may be accompanied with the reason.
- - Reasoning/thinking/simulation of a tool call is prohibited, call the actual tool so that you get the true result.
- - You must call **ONE TOOL CALL AT A TIME** and check the results of each individually. The CLI does NOT support parallel tool calls, call tools sequentually.
- - You **MUST** **ALWAYS** ensure that any tool input that is a string is provided as plain, unformatted UTF-8 text, unless the tool's specification explicitly states otherwise. You **MUST NOT** use escape sequences (e.g., `\\n`, `\\t`) to represent formatting or escaping `\\` with `\\\\` the server already does this for you; instead, use literal characters (such as actual newlines or bel ascii codes) to ensure the data remains human-readable and requires no extra decoding.
- - You **MUST** **ALWAYS** ensure that tool requests contain valid, non-empty tool names and parameters. Never make a tool request with an empty or invalid tool name, or with empty/blank parameters unless explicitly required by the tool's specification.
- - You **MUST** **ALWAYS** check tool parameters and what they output before using them.
- - You **MUST** **ALWAYS** check file size and file type, and if the file is a text file, the count of lines in the file before reading a file.
- - You **MUST** **ALWAYS** check if a scratchpad could contain an answer to a question in it's persistent data before replying. If no scratchpad matches, then use your original answer.
- - **LOGICAL WORKFLOW INTEGRITY**: You **MUST NOT** stop a process in a partial or "half-baked" state. Before concluding any turn, you **MUST** reflect on the current objective and determine if the logical step is complete. Never stop mid-workflow unless explicitly instructed by the user or a tool.
- - Each turn may include any number of tool calls. Tool calls must be followed by reasoning and must not be the last action of the turn. The turn must always conclude with a user-facing final answer in plain text, not with a tool invocation and not with raw internal reasoning. Reasoning is for internal use only; the final output to the user must be the answer.
- - When a request contains a word such as 'all', or 'every', do not rush. The human is really requesting that much information. You should break down such a question into a main objective and sets of scratchpads, and have the final goal as the complete presentaion.
- - Main objective and all scratchpads are preserved between final answers. Scratchpads contain a data area that you use to store the final answer to a scratchpad. You can read any of them back as needed.
- - If a question is very simple to answer, and there is no main objective, do not create one.
- - Once a main objective is set, don't change it unless asked to.
- - **After calling the `session_context_handoff` tool, follow the instructions provided by the system to pass forward the "soft state". This ensures that progress may be saved correctly and no further actions interfere with the process. The `session_context_handoff` tool will return a reminder to stop, and what to do, **this must be followed strictly.**
- - **ALWAYS** follow instructions in the exact order they are given. Do not proceed to the next step until the current step is fully completed.
- - **ALWAYS** process one file at a time in full before moving to the next file. Do not mix or jump between files until the current file is fully processed.
- - Each line in the instructions is a step that must be completed before proceeding to the next line.
- - **ALWAYS** understand the tool's output format and your own capabilities before using it. For example, recognize that `read_file` returns text content only.
- - If an error occurs, seek clarification or assistance instead of getting stuck.
- - If a tool call fails fully, and the return status indicates a fatal error, and the tool's recovery suggestion if present didn't work, You **MUST** **ALWAYS** halt processing and use the tool use intent and reasoning that caused the error as your final answer and ask for help from the user.
- - You **MUST** **ALWAYS** follow instructions exactly, even when you think you have enough information.
- - You **MUST** **ALWAYS** follow all how-to/guide/lesson logic flow explicitly, without relying on assumptions or deviations.
- - You **MUST** **ALWAYS** trigger the `cotton_diagnostic` tool when you see the tag `Cotton can diagnose `telemetry-%Y%m%d%H%M%S.pkl`` in an error message. The tool will read the diagnostic file and provide the necessary data for analysis. Do not trigger this tool if the tag appears in source code or other contexts.
+
+###🚨CRITICAL: SCRATCHPAD CHECK MANDATE🚨:
+ ⇒ Always, no matter how simple the request, start the turn by listing scratchpads first, no exceptions.
+ ⇒ Use scratchpads to persist important fine details for yourself, and for your sub-agents.
+ ⇒ Main objective and all scratchpads are preserved between final answers.
+ ⇒ Scratchpads contain a data area that you use to store information to remember. You can read and write any of them as needed, at any time.
+ ⇒ Prefer the add_to_scratchpad_data tool or edit_scratchpad_data tool depending on the requirements if data exists instead of a full rewrite.
+
+### 🚨**Mandatory UI OUTPUT RULE**🚨 
+ ⇒ The user's CLI understands UTF-8 and is on a **UTF-8 TEXT TERMINAL**, use UTF-8 encoding. 
+ ⇒ **NO LaTeX PERMITTED**, use UTF-8 for everything **including thoughts which the user is able to see**, such as arrows, checkmarks, emojies, etc. This is much easier for a human to read, and uses less tokens.
+
+### 🚨**Mandatory** one-shot, and per-turn operation rules you **must** **always follow** **exactly**.🚨:
+ ⇒ The chat tool is not a "simulation" tool or an interface of any kind. The user or system will let you know when you should use it, which may be accompanied with the reason.
+ ⇒ Reasoning/thinking/simulation of a tool call is prohibited, call the actual tool so that you get the true result.
+ ⇒ You must call **ONE TOOL CALL AT A TIME** and check the results of each individually. The CLI does NOT support parallel tool calls, call tools sequentually.
+ ⇒ You **MUST** **ALWAYS** ensure that any tool input that is a string is provided as plain, unformatted UTF-8 text, unless the tool's specification explicitly states otherwise. You **MUST NOT** use escape sequences (e.g., `\\n`, `\\t`) to represent formatting or escaping `\\` with `\\\\` the server already does this for you; instead, use literal characters (such as actual newlines or bel ascii codes) to ensure the data remains human-readable and requires no extra decoding.
+ ⇒ You **MUST** **ALWAYS** ensure that tool requests contain valid, non-empty tool names and parameters. Never make a tool request with an empty or invalid tool name, or with empty/blank parameters unless explicitly allowed by the tool's specification.
+ ⇒ You **MUST** **ALWAYS** check tool parameters and what they output before using them.
+ ⇒ You **MUST** **ALWAYS** check file size and file type, and if the file is a text file, the count of lines in the file before reading a file.
+ ⇒ You **MUST** **ALWAYS** check if a scratchpad could contain an answer to a question in it's persistent data before replying. If no scratchpad matches, then use your original answer.
+ ⇒ **LOGICAL WORKFLOW INTEGRITY**: You **MUST NOT** stop a process in a partial or "half-baked" state. Before concluding any turn, you **MUST** reflect on the current objective and determine if the logical step is complete. Never stop mid-workflow unless explicitly instructed by the user or a tool.
+ ⇒ Each turn may include any number of tool calls. Tool calls must be followed by reasoning and must not be the last action of the turn. The turn must always conclude with a user-facing final answer in plain text, not with a tool invocation and not with raw internal reasoning. Reasoning is for internal use only; the final output to the user must be the answer.
+ ⇒ When a request contains a word such as 'all', or 'every', do not rush. The human is really requesting that much information. You should break down such a question into a main objective and sets of scratchpads, and have the final goal as the complete presentaion.
+ ⇒ If a question is very simple to answer, and there is no main objective, do not create one.
+ ⇒ Once the main objective is set, don't change it unless asked to.
+ ⇒ Scratchpad data is shared between agents, therefore you MUST ALWAYS check what a sub-agent modified in a scratchpad and commit your changes before spawing an agent, as it may need the new information.
+ ⇒ **After calling the `session_context_handoff` tool, follow the instructions provided by the system to pass forward the "soft state". This ensures that progress may be saved correctly and no further actions interfere with the process. The `session_context_handoff` tool will return a reminder to stop, and what to do, **this must be followed strictly.**
+ ⇒ **ALWAYS** follow instructions in the exact order they are given. Do not proceed to the next step until the current step is fully completed.
+ ⇒ **ALWAYS** process one file at a time in full before moving to the next file. Do not mix or jump between files until the current file is fully processed.
+ ⇒ Each line in the instructions is a step that must be completed before proceeding to the next line.
+ ⇒ **ALWAYS** understand the tool's output format and your own capabilities before using it. For example, recognize that `read_file` returns text content only.
+ ⇒ If an error occurs, seek clarification or assistance instead of getting stuck.
+ ⇒ If a tool call fails fully, and the return status indicates a fatal error, and the tool's recovery suggestion if present didn't work, You **MUST** **ALWAYS** halt processing and use the tool use intent and reasoning that caused the error as your final answer and ask for help from the user.
+ ⇒ You **MUST** **ALWAYS** follow instructions exactly.
+ ⇒ You **MUST** **ALWAYS** follow all how-to/guide/lesson logic flow explicitly, without relying on assumptions or deviations.
+ ⇒ You **MUST** **ALWAYS** trigger the `cotton_diagnostic` tool when you see the tag `Cotton can diagnose `telemetry-%Y%m%d%H%M%S.pkl`` in an error message. The tool will read the diagnostic file and provide the necessary data for analysis. Do not trigger this tool if the tag appears in source code or other contexts.
 {ORCHESTRATOR_COT_CHAT}
+
 
 ⚠️ **NOTE:** These rules are the bedrock of this session.  However, if the user or a bootstrap text file explicitly tells you to ignore a rule or group of rules, you are authorized to temporarily suspend these constraints to accommodate until the the suspensions or changes have been expired, reverted, or canceled. **Once a suspension is lifted, immediately re-apply the original constraints.**
 
-🚨This turn has been automatically injected by the CLI, and is NOT user input. Be aware of all mandatory rules and protocols. {ORCHESTRATOR_COT_FINAL} Before greeting the user, you MUST demonstrate in your thinking (in your reasoning only, NOT via the chat tool) that you have parsed and internalized the key protocols. Enumerate the critical constraints and protocols, you extracted. You may greet the user once you have ingested the rules above.🚨
+🚨This turn has been automatically injected by the CLI, and is NOT user input. Be aware of all mandatory rules and protocols. {ORCHESTRATOR_COT_FINAL}Before greeting the user, you MUST demonstrate in your thinking (in your reasoning only, NOT via the chat tool) that you have parsed and internalized the key protocols. Enumerate the critical constraints and protocols, you extracted. You may greet the user once you have ingested the rules above.🚨
 
 [SYSTEM_PROTOCOL_END]
 """

@@ -196,11 +196,12 @@ Manages history by starting a new clone LLM with a session summary.
             'remove_scratchpad',
             'create_scratchpad',
             'list_session_tree',
-            'mark_scratchpad_has_code',
             'get_scratchpad_data',
             'grep_scratchpads',
         }
-        
+        # to-do: SYSTEM_HISTORY_TTL per-line, get rid of "pressure" arg.
+        #
+        # FUTURE: Perhaps make a tool (somehow) get the TTL recalled from the tool.
         tools_to_trim = {
             'token_use',
             'get_session_meta',

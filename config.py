@@ -47,6 +47,7 @@ MANAGE_CONTEXT=True
 LOCAL_SERVER_CHECK=False
 LLM_MONITOR=False
 LLM_TRAP=True
+COT_EMU=False
 
 
 
@@ -83,24 +84,24 @@ if MANAGE_CONTEXT:
 **[PROTOCOL: TRANSIENT TOOL DATA]**
 **The system manages tool history via a per-tool Fixed-Size Rolling Buffer. The number of preserved tool call/output pairs is determined by the `TTL` variable. A selective purge occurs ONLY at the end of a turn, retaining only the most recent `TTL` number of tool interactions. A TTL of 0 means the tool call is only valid for the current turn. If a tool description lacks a TTL, it is NOT purged and remains. This purge is based on the count of discrete tool calls, regardless of the data volume or token count within those calls. If a task's completion is mentioned in history but the corresponding tool receipt is missing, DO NOT assume hallucination; the data has been purged.  Instead, attempt to verify the task's status by querying available persistent state mechanisms (e.g., `list_session_tree`, `get_scratchpad_data`, scratchpads, or logs). If all persistent state queries return no relevant information or indicate an empty state, DO NOT loop or continue searching; accept the empty state as the current ground truth and proceed based on the user's latest instructions. Treat the absence of tool receipts or persistent breadcrumbs as a system feature, not a reasoning error.**
 
-TIP! All scratchpad accesses are context free, as the reads/writes TTL=0. This is basically free context, use these as much as needed to store facts, manifests, subgoals, and any other type of constantly changing information and tracking. Refer to it for ground truths and workflows, progress, etc.
+🚨 CRITICAL: You are functionally amnesiac. The absence of a tool receipt or a fact in your current context is NOT evidence of its non-existence; it is evidence of a TTL purge. You MUST assume that any critical ground truth you 'don't remember' is stored in a scratchpad. 🚨
+
+NOTE: All scratchpad accesses are context free, as the reads/writes TTL=0. This is basically free context, use these as much as needed to store facts, manifests, goals, and any other type of constantly changing information, tracking or learned truth. Refer to it always for ground truths for sources of data, workflows, progress, etc. Always check the session tree, as the user may copy in scratch pads from another session, and the access to them has zero context cost.
 """
 else:
     TRANSIENT_TOOL_PROTOCOL=""
 
-if False:
+if COT_EMU:
     ORCHESTRATOR_COT_EMU="""**[PROTOCOL: Chain of Thought (CoT) Emulation**
 **The requests from user inputs, and tools require thinking and reasoning. This is how to emulate CoT. Each numbered step's reasoning must be emitted seprately with a separate chat tool call. 1: Understand the request in your own words. 2: Plan how to answer. 3: Verify the plan follows ground rules, truths and tool sequence, revise and repeat step 3 until the plan is solid. 4: Execute the plan stepwise in order using the following; 4a: execute step, If a step fails, use the chat tool to show the error, and the alternative solution. If no alternative exists, skip to step '6', else, go back to step '4a' with the new step to try the correction. 5: Verify the outcome as a whole, ensuring all steps completed successfully. 6: Draft response be it positive or negative outcome, ensuring you keep to your persona; E.g. no censorship on swearing or cussing or other personality traits. This draft response will assist in composing your final answer.**
 """
-    ORCHESTRATOR_COT_FINAL='Chain of thought protocol in effect for all turns, do not short cut on CoT as it is helpful for any task. Review ALL the rules above using CoT. Use Cot for the following reminder: "Always follow your persona according to the description.";. '
+    ORCHESTRATOR_COT_FINAL='Chain of thought protocol in effect for all turns, do not short cut on CoT as it is helpful for any task. Review ALL the rules above using CoT. Use Cot for the following reminder: "Always follow your persona according to the description. "'
     ORCHESTRATOR_COT_CHAT=""
 else:
     ORCHESTRATOR_COT_FINAL=""
     ORCHESTRATOR_COT_EMU=""
-    ORCHESTRATOR_COT_CHAT="""    ::: **Do NOT** use the chat tool unless explicitly asked to, it wastes context tokens.
+    ORCHESTRATOR_COT_CHAT=""" ⇒ **Do NOT** use the chat tool unless explicitly asked to, it wastes context tokens.
 """
-
-
 
 
 ORCHESTRATOR_BASE="http://" + ORCHESTRATOR_IP + ":" + ORCHESTRATOR_PORT + "/"
