@@ -1,0 +1,56 @@
+# Scratchpad one shot agent multiturn Relay Protocol & Council of Agents
+
+## Overview
+The `spawn_agent` tool is designed for one-shot tasks. However, by using a dedicated scratchpad as a communication bus, you can create persistent, multi-turn conversations and complex multi-agent workflows. This allows for iterative refinement, adversarial testing, and consensus-based decision making.
+
+## Core Concept: The Communication Hub
+Instead of relying on the transient context of a sub-agent, use a dedicated scratchpad (e.g., 'SRP_Hub') to store the entire conversation history. The scratchpad acts as the "shared memory" that survives the termination of a sub-agent.
+
+## The Basic Relay Loop (Two-Agent Conversation)
+To have a multi-turn conversation with a sub-agent:
+1. **Initialize the Hub:** Create a scratchpad named 'SRP_Hub'.
+2. **Main Agent Action:** Write your message, question, or current state to the 'SRP_Hub'.
+3. **Spawn Sub-Agent:** Spawn a sub-agent with instructions to:
+    - Read the 'SRP_Hub' using `get_scratchpad_data`.
+    - Formulate a response based on the last message.
+    - Append the response to the 'SRP_Hub' using `add_to_scratchpad_data`.
+4. **Main Agent Review:** Read the 'SRP_Hub' to see the sub-agent's response.
+5. **Repeat:** Go back to Step 2 to continue the conversation.
+
+## The Council of Agents (Multi-Agent Expansion)
+You can expand this pattern to include multiple specialized sub-agents working in series to solve a problem.
+
+### Workflow:
+1. **The Prompt:** Main Agent posts the problem to the 'SRP_Hub'.
+2. **Serial Deployment:** Spawn multiple sub-agents in sequence. Each agent is given a distinct persona and instructed to:
+    - Read the entire 'SRP_Hub' (including previous agents' responses).
+    - Provide their specialized perspective or critique.
+    - Append their response to the 'SRP_Hub'.
+3. **Consensus/Voting:** The final sub-agent in the series can be tasked with synthesizing the previous responses and providing a final recommendation or vote.
+4. **Final Evaluation:** The Main Agent reviews the full deliberation in the 'SRP_Hub' and makes the final decision.
+
+## Practical Examples
+
+### 1. The Adversarial Sparring Partner
+- **Main Agent:** Proposes a plan.
+- **Sub-Agent (The Skeptic):** Tasked with finding every possible flaw and reason why the plan will fail.
+- **Result:** The Main Agent can refine the plan based on the "Skeptic's" critique.
+
+### 2. The Quality Assurance Auditor
+- **Main Agent:** Writes code and claims it is fully tested.
+- **Sub-Agent (The Auditor):** Given access to the filesystem and shell. Tasked with independently verifying the claims (e.g., running the tests, checking coverage).
+- **Result:** Prevents the Main Agent from "faking" results or overlooking bugs.
+
+### 3. The Expert Council
+- **Main Agent:** Posts a complex architectural problem.
+- **Agent A (The Security Expert):** Analyzes for vulnerabilities.
+- **Agent B (The Performance Expert):** Analyzes for bottlenecks.
+- **Agent C (The Maintainability Expert):** Analyzes for long-term technical debt.
+- **Result:** A comprehensive, multi-dimensional review of the solution.
+
+## Mandatory Operational Rules
+- **Read Before Write:** Always call `get_scratchpad_data` on the hub before formulating a response to ensure you are using the most recent state.
+- **Write Before Spawn:** Always commit your current thoughts/questions to the hub before spawning a sub-agent.
+- **Distinct Personas:** Give sub-agents strong, contrasting personas to avoid "echo chamber" effects and ensure a rigorous critique.
+- **Verification:** When using an Auditor agent, ensure they have the necessary tools (shell, file access) to independently verify the work.
+- **Fairness:** If you are the coordinator, ensure that when using multiple agents they all had a turn for the round.
