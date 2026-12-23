@@ -127,7 +127,9 @@ Two lessons ship with the project:
 
 2. **`lessons/weather_lessons.txt`** — Teaches Cotton how to fetch current METAR weather data and hazardous weather warnings for the Buffalo, NY area (KBUF airport, Blasdell NY) using `lynx --dump` against specific URLs. Also teaches Cotton how to use the internet. **NOTE** requires you set up lynx properly by setting `ENABLE_LYNXRC:FORCE_SSL_PROMPT:ON` in /etc/lynx/lynx.cfg, by using lynx, you avoid many filtered websites.
 
-> **Tip:** The weather lesson is written for a specific location (Buffalo/Blasdell, NY). If you're in a different area, rewrite it with your local airport's ICAO code and your NWS warning zone/county parameters. The structure stays the same, just swap the coordinates and identifiers.
+3. **`lessons/one_shot_agent_multiturn_lessons.txt`** — Teaches Cotton how to leverage scratchpads to turn a single-shot agent into a multi-turn agent, or group of agents. Groups of agents are ran one at a time, never in parallel.
+
+> **Tip:** The weather lesson is written for a specific location (Buffalo, NY area). If you're in a different area, rewrite it with your local airport's ICAO code and your NWS warning zone/county parameters. The structure stays the same, just swap the coordinates and identifiers.
 
 ### Z80 Disassembler
 
@@ -147,14 +149,14 @@ This is for reverse engineering and old Z80 based machine history preservation.
 | Command | Description |
 |---------|-------------|
 | `/ls` | List files in the current working directory. |
-| `/save` | Save session to a pickle file. Default: `session.pkl`. |
-| `/load` | Load a session from a pickle file. Default: `session.pkl`. |
+| `/save [filename]` | Save session to a pickle file. Default: `session.pkl`. |
+| `/load [filename]` | Load a session from a pickle file. Default: `session.pkl`. |
 | `/recovery filename` | Recover session context from a telemetry crash file. |
-| `/lscratch` | Load scratchpad data only (without full history). Default: `session.pkl`. |
-| `/append` | Append an old session to the current session. Default: `session.pkl`. |
+| `/lscratch [filename]` | Load scratchpad data only (without full history). Default: `session.pkl`. |
+| `/append [filename]` | Append an old session to the current session. Default: `session.pkl`. |
 | `/cleanup` | Ask Cotton to cull turns to reduce token usage. |
-| `/ramsave filename` | Save the Z80 workspace RAM to a file. |
-| `/ramload filename` | Load the Z80 workspace RAM from a file. |
+| `/ramsave filename` | Save the Z80 workspace RAM to a pkl file. |
+| `/ramload filename` | Load the Z80 workspace RAM from a pkl file. |
 | `/tone persona text` | Start a new session with the given persona. |
 | `/help` | Show the help text. |
 | `/exit` `/quit` `/bye` | Exit the chat session. |
@@ -280,9 +282,9 @@ bloodyRAG/
 ├── lessons/
 │   ├── speech_lessons.txt    # S.A.M. TTS usage lesson
 │   └── weather_lessons.txt   # Local weather fetching lesson
+│   └── one_shot_agent_multiturn_lessons.txt # SRP protocol lesson.
 ├── libSAMTTS/             # S.A.M. C library (compiled to .so)
-├── requirements.txt
-└── .python-version
+└── requirements.txt
 ```
 
 ---
@@ -305,6 +307,6 @@ bloodyRAG/
 ## Notes
 
 - The agent swears. That's the persona. It's not a bug. Don't like it? Use `/tone`. I really don't give a shit if you don't like the default. You got the source.
-- The `chat` tool exists but Cotton is instructed not to use it unless explicitly asked, because it wastes context tokens.
+- The `chat` tool exists but Cotton is instructed not to use it unless explicitly asked, because it wastes context tokens. It's used when you have preserve reasoning off, or using a model that lacks reasoning capabilities so that it can have a way to collect it's thoughts, plan, etc. Most of the time an agent does better with reasoning off and the emulation on, but it only works if the model is smart enough to use it. YMMV.
 - The `/tone` command lets you start a fresh session with a different persona if you want Cotton to be someone else for a while.
-- Sessions are pickled Python objects. Don't open them in a text editor.
+- Sessions are pickled Python objects that get stored wherever you told cotton to go.
