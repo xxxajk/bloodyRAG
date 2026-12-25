@@ -164,8 +164,10 @@ def create_retrying_client():
         print("Raw response from LLM:")
         print(json.dumps(response_text, indent=2))
         return response
+    limits = httpx2.Limits(max_keepalive_connections=0)
     
     transport = AsyncHTTPX2TenacityTransport(
+        wrapped=httpx2.AsyncHTTPTransport(limits=limits),
         config = RetryConfig(
             # Retry on HTTP errors and connection issues
             retry = retry_if_exception_type((httpx2.HTTPStatusError, ConnectionError, httpx2.TimeoutException)),
